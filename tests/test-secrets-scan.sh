@@ -64,4 +64,20 @@ fout2=$( cd "$fpush" && printf '{"tool_input":{"command":"git -c foo=bar push"}}
 expect "F2 blocks secret on git -c push (regression for opt-prefixed push)" block "$fout2"
 rm -rf "$fpush" "$fbare"
 
+# K) push from a branch with no upstream (an Orca worktree branch): scan only the commits
+# ahead of origin/main, not the whole history. Old secret-like lines already on origin -> ALLOW;
+# a new secret ahead of origin/main -> BLOCK.
+kpush=$(mktemp -d); kbare=$(mktemp -d); ( cd "$kbare" && git init -q --bare )
+( cd "$kpush"; git init -q -b main; git config user.email t@t; git config user.name t
+  git remote add origin "$kbare"
+  printf 'KEY=sk_live_alreadypushed0123456789\n' > old.js; git add old.js; git commit -qm init
+  git push -q origin main; git fetch -q origin
+  git checkout -qb feature; printf 'clean\n' > b.txt; git add b.txt; git commit -qm clean )
+kout=$( cd "$kpush" && printf '{"tool_input":{"command":"git push origin HEAD:main"}}' | bash "$HOOK" 2>&1; printf 'EXIT:%s' "$?" )
+expect "K allows clean push from a branch with no upstream" allow "$kout"
+( cd "$kpush"; printf 'KEY=sk_live_newleak0123456789\n' > leak.js; git add leak.js; git commit -qm leak )
+kout2=$( cd "$kpush" && printf '{"tool_input":{"command":"git push origin HEAD:main"}}' | bash "$HOOK" 2>&1; printf 'EXIT:%s' "$?" )
+expect "K2 blocks new secret on a branch with no upstream" block "$kout2"
+rm -rf "$kpush" "$kbare"
+
 echo "----"; echo "PASS=$pass FAIL=$fail"; [ "$fail" -eq 0 ] || exit 1

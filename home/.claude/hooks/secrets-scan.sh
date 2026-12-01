@@ -49,6 +49,9 @@ printf '%s' "$cmd" | grep -qE '(^|[^[:alnum:]])git([[:space:]]+-[^[:space:]]+([[
 if [ "$is_push" -eq 1 ]; then
   if base=$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null); then :
   elif base=$(git rev-parse --verify --quiet origin/HEAD 2>/dev/null); then :
+  # No upstream (e.g. an Orca worktree branch): scan only what is ahead of the remote default branch.
+  elif base=$(git rev-parse --verify --quiet origin/main 2>/dev/null); then :
+  elif base=$(git rev-parse --verify --quiet origin/master 2>/dev/null); then :
   else base=$(git hash-object -t tree /dev/null); fi
   raw=$(git diff "${base}..HEAD" --unified=0 -- . "${excludes[@]}" 2>/dev/null) || fail_closed "git diff (push range) failed"
   files=$(git diff --name-only "${base}..HEAD" -- . "${excludes[@]}" 2>/dev/null) || fail_closed "git name-only (push range) failed"
