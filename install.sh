@@ -36,8 +36,8 @@ link CLAUDE.md
 # post-install assertion below still proves every hook the fragment WIRES is present.
 for h in "$REPO"/home/.claude/hooks/*.sh; do [ -f "$h" ] && link "hooks/$(basename "$h")"; done
 
-# ccr-which identity verifier → ~/.local/bin (the global CLAUDE.md leads every turn
-# with its output; without it on PATH the model-identity rail is dead). Idempotent.
+# ccr-which identity verifier → ~/.local/bin (the SessionStart hook and on-demand
+# identity checks call it; without it on PATH the model-identity rail is dead). Idempotent.
 CCR_WHICH_SRC="$REPO/tools/ccr-which"
 CCR_WHICH_DST="$HOME/.local/bin/ccr-which"
 if [ -f "$CCR_WHICH_SRC" ]; then
